@@ -2,6 +2,7 @@
   [string]$Source = 'D:\Claw\workspace',
   [string]$DestinationRoot = $null,
   [string[]]$ExcludeDirs = @('.git','node_modules','dist','build','coverage','.next','.cache','tmp','temp','out','bin','obj'),
+  [int]$RetentionDays = 30,
   [switch]$DryRun
 )
 
@@ -74,3 +75,33 @@ if ($code -ge 8) {
 }
 
 Write-Host "백업 완료. Robocopy exit code: $code"
+
+# --- Retention: 오래된 백업 폴더/로그 정리 (기본 30일) ---
+if ($RetentionDays -gt 0) {
+  $cutoff = (Get-Date).Date.AddDays(-$RetentionDays)
+
+  Get-ChildItem -LiteralPath $DestinationRoot -Directory |
+    Where-Object { $_.Name -match '^\d{4}-\d{2}-\d{2}$' } |
+    ForEach-Object {
+      $folderDate = [datetime]::ParseExact($_.Name, 'yyyy-MM-dd', $null)
+      if ($folderDate -lt $cutoff) {
+        Write-Host "오래된 백업 삭제: $($_.FullName)"
+        Remove-Item -LiteralPath $_.FullName -Recurse -Force
+      }
+    }
+
+  if (Test-Path -LiteralPath $logRoot) {
+    Get-ChildItem -LiteralPath $logRoot -File -Filter 'backup-*.log' |
+      ForEach-Object {
+        if ($_.Name -match '^backup-(\d{4}-\d{2}-\d{2})\.log$') {
+          $logDate = [datetime]::ParseExact($Matches[1], 'yyyy-MM-dd', $null)
+          if ($logDate -lt $cutoff) {
+            Write-Host "오래된 로그 삭제: $($_.FullName)"
+            Remove-Item -LiteralPath $_.FullName -Force
+          }
+        }
+      }
+  }
+
+  Write-Host "보관 주기 정리 완료 (보관: ${RetentionDays}일)"
+}
