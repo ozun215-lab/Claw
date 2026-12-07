@@ -32,7 +32,8 @@ if (-not $DestinationRoot) {
 }
 
 $timestamp = Get-Date -Format 'yyyy-MM-dd'
-$destination = Join-Path $DestinationRoot $timestamp
+# 증분 백업: 날짜별 폴더 대신 단일 'current' 폴더를 유지하고 변경분만 복사
+$destination = Join-Path $DestinationRoot 'current'
 $logRoot = Join-Path $DestinationRoot 'logs'
 $logFile = Join-Path $logRoot ("backup-$timestamp.log")
 
@@ -76,7 +77,7 @@ if ($code -ge 8) {
 
 Write-Host "백업 완료. Robocopy exit code: $code"
 
-# --- Retention: 오래된 백업 폴더/로그 정리 (기본 30일) ---
+# --- Retention: 오래된 날짜별 백업 폴더(구 방식)/로그 정리 (기본 30일) ---
 if ($RetentionDays -gt 0) {
   $cutoff = (Get-Date).Date.AddDays(-$RetentionDays)
 

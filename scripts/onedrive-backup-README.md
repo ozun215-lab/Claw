@@ -6,12 +6,12 @@
 
 ## 기본 동작
 - 원본: `D:\Claw\workspace`
-- 대상: OneDrive 아래 `Claw-backups\YYYY-MM-DD`
+- 대상: OneDrive 아래 `Claw-backups\current` (단일 폴더, 증분 백업)
 - 로그: `Claw-backups\logs`
-- 기본 실행: 매일 20:00
-- 기본 복사 방식: 안전한 일반 복사(`/E`), 삭제 동작 없음
-- 미러(`/MIR`)는 사용하지 않음
-- 보관 주기: 기본 30일 (`-RetentionDays` 옵션으로 변경, 0이면 정리 안 함). 백업 후 30일 지난 `YYYY-MM-DD` 폴더와 로그 자동 삭제
+- 기본 실행: 매일 18:00 (Claw Sync 작업)
+- 기본 복사 방식: robocopy `/E` 증분 복사 — 변경/신규 파일만 복사, 동일 파일은 건너뜀, 삭제 동작 없음
+- 미러(`/MIR`)는 사용하지 않음 (원본에서 지운 파일도 백업에는 남음)
+- 보관 주기: 기본 30일 (`-RetentionDays`, 0이면 정리 안 함). 구 방식의 날짜별 `YYYY-MM-DD` 폴더와 30일 지난 로그 자동 삭제
 
 ## 수동 실행
 ```powershell
