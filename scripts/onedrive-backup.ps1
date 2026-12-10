@@ -36,6 +36,8 @@ $timestamp = Get-Date -Format 'yyyy-MM-dd'
 $destination = Join-Path $DestinationRoot 'current'
 $logRoot = Join-Path $DestinationRoot 'logs'
 $logFile = Join-Path $logRoot ("backup-$timestamp.log")
+$archiveRoot = Join-Path $DestinationRoot 'archives'
+$archiveFile = Join-Path $archiveRoot ("backup-$timestamp.zip")
 
 New-Item -ItemType Directory -Force -Path $destination | Out-Null
 New-Item -ItemType Directory -Force -Path $logRoot | Out-Null
@@ -77,6 +79,14 @@ if ($code -ge 8) {
 
 Write-Host "백업 완료. Robocopy exit code: $code"
 
+# --- Archive: current 폴더를 날짜별 ZIP으로 압축 보관 ---
+New-Item -ItemType Directory -Force -Path $archiveRoot | Out-Null
+if (Test-Path -LiteralPath $archiveFile) { Remove-Item -LiteralPath $archiveFile -Force }
+Write-Host "압축 생성 중: $archiveFile"
+Compress-Archive -Path (Join-Path $destination '*') -DestinationPath $archiveFile -CompressionLevel Optimal
+$zipSizeMB = [math]::Round((Get-Item -LiteralPath $archiveFile).Length / 1MB, 1)
+Write-Host "압축 완료: $archiveFile (${zipSizeMB} MB)"
+
 # --- Retention: 오래된 날짜별 백업 폴더(구 방식)/로그 정리 (기본 30일) ---
 if ($RetentionDays -gt 0) {
   $cutoff = (Get-Date).Date.AddDays(-$RetentionDays)
@@ -90,6 +100,19 @@ if ($RetentionDays -gt 0) {
         Remove-Item -LiteralPath $_.FullName -Recurse -Force
       }
     }
+
+  if (Test-Path -LiteralPath $archiveRoot) {
+    Get-ChildItem -LiteralPath $archiveRoot -File -Filter 'backup-*.zip' |
+      ForEach-Object {
+        if ($_.Name -match '^backup-(\d{4}-\d{2}-\d{2})\.zip$') {
+          $zipDate = [datetime]::ParseExact($Matches[1], 'yyyy-MM-dd', $null)
+          if ($zipDate -lt $cutoff) {
+            Write-Host "오래된 압축 백업 삭제: $($_.FullName)"
+            Remove-Item -LiteralPath $_.FullName -Force
+          }
+        }
+      }
+  }
 
   if (Test-Path -LiteralPath $logRoot) {
     Get-ChildItem -LiteralPath $logRoot -File -Filter 'backup-*.log' |

@@ -11,7 +11,8 @@
 - 기본 실행: 매일 18:00 (Claw Sync 작업)
 - 기본 복사 방식: robocopy `/E` 증분 복사 — 변경/신규 파일만 복사, 동일 파일은 건너뜀, 삭제 동작 없음
 - 미러(`/MIR`)는 사용하지 않음 (원본에서 지운 파일도 백업에는 남음)
-- 보관 주기: 기본 30일 (`-RetentionDays`, 0이면 정리 안 함). 구 방식의 날짜별 `YYYY-MM-DD` 폴더와 30일 지난 로그 자동 삭제
+- 압축 보관: 백업 후 `current` 전체를 `Claw-backups\archives\backup-YYYY-MM-DD.zip`으로 압축 저장 (일별 스냅샷)
+- 보관 주기: 기본 30일 (`-RetentionDays`, 0이면 정리 안 함). 30일 지난 ZIP·로그·구 방식 날짜 폴더 자동 삭제
 
 ## 수동 실행
 ```powershell
